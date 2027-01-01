@@ -77,3 +77,15 @@ The additional snapshot comparisons, `Smsa`/`Smdt` header-detail evidence, Workm
 ## Phase-0 Resolution
 
 There are no remaining implementation-choice clarifications. Exact Bassit table schemas, identities, chronology, and relationship mappings are discovery outputs required before canonical writes; the safe behavior for any unresolved record is already defined as review-only, so the importer does not guess.
+
+## PDF-Matched Test-Table Sample Research
+
+**Decision**: Add a bounded, operator-selected PDF matching workflow using `pypdf` and the existing staged source records. Proposed output is one verified invoice sample per approved business identity in the existing `srd_data.dbo.test_table`, separate from canonical billing tables. PDF extraction is a discovery and corroboration source; it does not by itself approve a production mapping.
+
+**Evidence**: Exploratory `pypdf` 7.4.2 extraction from the original 499 PDF files yielded text for 498. A separate 12-file sample yielded text for 11. One examined invoice PDF matched two staged `Smsa` rows and one `Workmf` row, with item descriptions and codes corroborating the PDF. These counts are exploratory, not proof that all candidate token matches are invoices or uniquely identify customers. The current `srd/Smdt.DB` is empty; recovered dated `Smdt` snapshots are not yet staged.
+
+**Target compatibility**: On 2027-01-01 the live `dbo.test_table` had only nullable `col1 bigint` and zero rows. The connected `contributer` role had INSERT/UPDATE but was not the table owner. The single column cannot preserve invoice content, line details, or provenance. The design therefore requires explicit owner approval and authorized additive DDL before apply; recheck current schema and data at execution time and never overwrite, drop, truncate, rename, or repurpose existing rows or `col1`.
+
+**Rationale**: A small test-only destination lets an operator inspect matched source-backed invoice examples without relaxing canonical promotion gates. Exact labeled identifiers, matched line detail and totals, original PDF and source-row provenance, and explicit review are needed before accepting a sample. Trusted snapshot chronology must be established before choosing among conflicting source versions.
+
+**Alternatives considered**: Store only an invoice number in `col1`; rejected because it omits invoice data, line details, provenance, and a validated idempotency key. Drop/recreate or silently redirect the existing table; rejected because it changes the requested target and risks user data. Insert directly into canonical client/invoice tables from substring matches; rejected because keys and relationships are unapproved. Automatically OCR no-text documents; deferred to a separately approved implementation because OCR is not needed to validate a text-readable sample and creates additional uncertainty.

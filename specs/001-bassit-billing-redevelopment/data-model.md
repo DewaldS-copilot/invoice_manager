@@ -111,3 +111,20 @@ The `contributer` account can create databases and objects in `dbo`, but cannot 
 - Stage the complete discovered file set before resolving canonical winners. Load parent/reference entities before dependent invoices and lines.
 - Promote only rows with verified identity, supported values, and valid required relationships. Keep unresolved rows in the review set and report partial completion.
 - Use database constraints and transactions so a failed promotion cannot leave a dependent invoice or line without its required parent.
+
+## Proposed PDF-Matched Invoice Sample
+
+The requested destination is the existing `srd_data.dbo.test_table`, not a canonical entity. On 2027-01-01 its only column was nullable `col1 bigint`. The `contributer` role can INSERT/UPDATE but is not the owner. Its present schema cannot store this sample. The following is a proposed additive extension, not an applied migration; owner approval and an authorized owner or role are prerequisites. Preserve `col1` and all existing rows. Reinspect the target immediately before DDL and apply.
+
+### PdfMatchedInvoiceSample
+
+- `sample_identity`: non-null, approved business identity derived from a verified customer/account namespace and invoice reference; do not use a PDF hash, source row locator, filename, or enumeration order as business identity. Enforce uniqueness for newly accepted samples with an owner-approved constraint/index that does not alter or invalidate preexisting rows.
+- `invoice_payload`: non-null structured invoice data for inspection, including verified header fields and a complete ordered collection of matched invoice lines. Preserve quantities, money and dates exactly and retain source field semantics.
+- `pdf_provenance`: non-null source-relative PDF path, file content hash, and page number(s); preserve separate evidence for additional PDFs matching the same business invoice.
+- `source_row_version_ids`: non-empty collection of actual staged source-row identifiers, each resolvable to `SourceRowVersion.source_row_version_id`; include all supporting detail rows and any verified header/customer row. A JSON list alone is not referential integrity; validate every referenced row transactionally or use an owner-approved relational link table.
+- `verification_status`: accepted only after operator review of exact identity, customer association, line count, relevant dates/totals and provenance; ambiguous, conflicting, missing-header, missing-customer, statement, unreadable and no-text cases remain in a review report and are not written as accepted samples.
+- `created_at`: insertion timestamp. Existing `col1` values and preexisting rows are not changed; an inserted sample may leave `col1` null unless its meaning is separately approved.
+
+**Transitions**: discovered -> extracted -> candidate -> verified or review/failed. Verified candidates can be applied only after the target/schema gate and disposable-database tests pass. Repeated evidence for the same approved sample identity must not add another invoice sample or silently overwrite conflicting data. Additional evidence may be linked only under an explicitly tested transactional policy.
+
+**Approval and scope**: This test record does not establish a canonical `Invoice` or `CanonicalClient` identity. `Smsa(CODE, REF)` and a PDF account/reference are candidate evidence, not automatically approved keys. Cross-snapshot versions remain separate source evidence, and no customer or invoice is promoted merely because a PDF token appears in a row.
