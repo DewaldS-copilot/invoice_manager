@@ -81,6 +81,7 @@ class DbfTable:
     path: Path
     fields: list[DbfField]
     records: list[list[str | None]]
+    record_numbers: list[int]
     deleted_records: int
 
 
@@ -140,6 +141,7 @@ def parse_dbf(path: Path, data: bytes) -> DbfTable:
         raise ProbeError("unexpected byte after the final DBF record")
 
     records: list[list[str | None]] = []
+    record_numbers: list[int] = []
     deleted_records = 0
     for record_index in range(record_count):
         start = header_length + record_index * record_length
@@ -161,8 +163,9 @@ def parse_dbf(path: Path, data: bytes) -> DbfTable:
             field_offset += field.length
             values.append(parse_dbf_value(field, raw, record_index + 1))
         records.append(values)
+        record_numbers.append(record_index + 1)
 
-    return DbfTable(path, fields, records, deleted_records)
+    return DbfTable(path, fields, records, record_numbers, deleted_records)
 
 
 def parse_dbf_value(field: DbfField, raw: bytes, record_number: int) -> str | None:
